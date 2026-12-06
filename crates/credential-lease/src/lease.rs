@@ -194,6 +194,11 @@ impl<K: CredentialKind> fmt::Debug for CredentialLease<K> {
 /// hot-apply replaces the whole lease without restarting the process.
 /// Candidate lists rotate per kind so callers may fail over across a bounded
 /// list without repeatedly unlocking or favoring one credential forever.
+///
+/// This is the cross-component borrowing surface inside one runtime process:
+/// components share the slot, never the lease's secret buffers or the host's
+/// custody root. Every resolution still checks the process-local TTL and the
+/// custody epoch, then copies only the selected secret for the caller.
 pub struct CredentialSlot<K: CredentialKind> {
     inner: Mutex<CredentialLease<K>>,
     selection_cursors: Mutex<BTreeMap<K, usize>>,

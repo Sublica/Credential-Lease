@@ -2,8 +2,12 @@
 
 The handoff is the only serialized form that may carry secret material. It
 travels from the unlocking process to exactly one runtime over a
-process-local channel (for example an inherited file descriptor); it is
-never written to disk. This document is the language-neutral specification:
+process-local channel. On Unix that channel is normally an inherited
+read-only file descriptor whose number travels in the neutral
+`SYSTEM_CREDENTIAL_HANDOFF_FD` environment variable or a caller-selected
+variable; the environment never carries the document itself. The document
+is never written to disk. [fd-handoff.md](fd-handoff.md) specifies the
+descriptor channel. This document is the language-neutral specification:
 the Rust crate is the reference implementation, and non-Rust custody owners
 or runtimes implement this contract to interoperate.
 
@@ -88,12 +92,18 @@ exit. Two independent liveness checks apply on every use:
    rebuild time.
 2. The custody epoch — the runtime's epoch source is consulted on every
    resolution and must still report the handoff's epoch. An
-   owner-initiated revocation rotates the epoch and kills every
-   outstanding lease on its very next use; there is no cached
-   authorization window.
+   owner-initiated revocation rotates one epoch value in O(1) independent
+   of lease count — custody does not enumerate, notify, or clean up
+   individual leases — and every outstanding lease dies on its very next
+   use; there is no cached authorization window.
 
-Credentials past their own `expiresAtEpochSeconds` never resolve. Resolving
-yields copies of secret material; the lease retains its own bytes.
+Credentials past their own `expiresAtEpochSeconds` never resolve. The
+lease duration is likewise enforced on every use: after the process-local
+TTL deadline, resolution is refused as `credential_lease_expired` even if
+the epoch still matches. Resolving yields copies of secret material; the
+lease retains its own bytes. Components therefore never borrow another
+component's custody root — they receive an authorized handoff, rebuild a
+lease, and copy only the selected secret at resolution time.
 
 ## Portability notes
 

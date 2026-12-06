@@ -7,7 +7,12 @@
 //!
 //! A custody owner rotates the epoch to revoke every outstanding lease at
 //! once — credential rotation, lock, or reset all mint a new epoch, so a
-//! stale lease dies on its next use without the runtime restarting.
+//! stale lease dies on its next use without the runtime restarting. The
+//! revocation operation is O(1) independent of lease count: custody changes
+//! one epoch value and never enumerates, notifies, or cleans up individual
+//! leases. Each lease performs one comparison through this source when it is
+//! used, so hosts should keep the source cheap and process-local where their
+//! custody design allows it.
 
 use anyhow::Result;
 

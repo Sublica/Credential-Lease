@@ -18,8 +18,13 @@ credential-lease-keychain = "0.1" # OS-keychain custody backend
 Construct credentials with SecretBytes and LeasedCredential::new, validate a
 CredentialHandoff::new, and rebuild the receiving lease with
 CredentialLease::from_handoff(handoff, epoch_source). Resolve a declared
-CredentialKind through lease.resolve(kind). The complete deterministic flow is in
-crates/credential-lease/tests/handoff_flow.rs.
+CredentialKind through lease.resolve(kind). On Unix, a spawned runtime can
+receive the document through the neutral `SYSTEM_CREDENTIAL_HANDOFF_FD`
+default or a caller-selected environment variable with
+`receive_handoff_from_env_var`; the environment carries only the descriptor
+number. The complete deterministic document flow is in
+crates/credential-lease/tests/handoff_flow.rs, and the synthetic subprocess
+descriptor flow is in crates/credential-lease/tests/fd_handoff.rs.
 
 Boundary rules the consumer relies on:
 
@@ -33,11 +38,18 @@ Boundary rules the consumer relies on:
   already-authorized `KeychainAuthContext`. The `credential-lease` contract
   crate itself performs no custody.
 - **Secret bytes serialize only in `HandoffDocument`** — the secret-bearing
-  document travels only through a process-local channel, never disks, logs or
-  configuration. Inventories, debug projections and error output contain no
-  secret material.
-- **Process-bound** — a lease is bound to the granting process and epoch;
+  document travels only through a process-local channel, never disks, logs,
+  environment values or configuration. Inventories, debug projections and
+  error output contain no secret material.
+- **Descriptor intake is ownership-based** — independent components may use
+  independent environment names, while a given variable name or descriptor
+  number can drive environment intake only once in a process. A component
+  that already owns the descriptor uses the safe `receive_handoff(OwnedFd)`
+  transfer interface.
+- **Process-bound** — a lease is bound to the receiving process and epoch;
   revocation is a signal the host reads, not a callback it must trust.
+  Custody rotates one epoch value in O(1) independent of lease count, and
+  every outstanding lease fails on its next resolution.
 
 ## Skills
 

@@ -30,14 +30,16 @@ cross families.
 
 | Crate | Contents |
 | --- | --- |
-| `credential-lease` | `SecretBytes`, `LeasedCredential`, `CredentialHandoff<K>`, `CredentialLease<K>`, `CredentialSlot<K>`, `LeaseEpochSource`, `CustodyPort` registry |
+| `credential-lease` | `SecretBytes`, `LeasedCredential`, `CredentialHandoff<K>`, Unix inherited-descriptor intake, `CredentialLease<K>`, `CredentialSlot<K>`, `LeaseEpochSource`, `CustodyPort` registry |
 | `credential-lease-keychain` | OS-keychain custody backend: protected SecItem operations on macOS (`Keychain`, `KeychainItemQuery`, `KeychainAuthContext`, `KeychainItem` with its typed `KeychainItemProvenance`), fail-closed `None` elsewhere |
 
 ## Language-neutral contract
 
-The handoff document is specified in [docs/handoff.md](docs/handoff.md).
-Rust consumers link the crate; Go, TypeScript, and other consumers
-implement the contract against that document.
+The handoff document is specified in [docs/handoff.md](docs/handoff.md);
+the Unix inherited-descriptor channel is specified in
+[docs/fd-handoff.md](docs/fd-handoff.md). Rust consumers link the crate;
+Go, TypeScript, and other consumers implement the contract against those
+documents.
 
 ## Verify
 
