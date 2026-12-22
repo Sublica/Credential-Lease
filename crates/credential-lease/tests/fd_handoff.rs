@@ -6,8 +6,7 @@
 //! over a second inherited descriptor.
 //!
 //! The parent test binary is reused as the child. The `fd_handoff_child_entry`
-//! test is inert during an ordinary run and only acts when the parent sets
-//! `CREDENTIAL_LEASE_FD_TEST_MODE`.
+//! test checks the absent-grant case during an ordinary run.
 
 #![cfg(unix)]
 
@@ -188,9 +187,6 @@ fn spawn_child(env_name: Option<&str>) -> ChildReport {
 
 #[test]
 fn synthetic_child_receives_handoff_through_default_env() {
-    if std::env::var_os(CHILD_MODE_ENV).is_some() {
-        return;
-    }
     let report = spawn_child(None);
     assert!(report.status.success(), "child status: {:?}", report.status);
     assert_eq!(report.frame, OK_FRAME);
@@ -198,9 +194,6 @@ fn synthetic_child_receives_handoff_through_default_env() {
 
 #[test]
 fn synthetic_child_receives_handoff_through_custom_env() {
-    if std::env::var_os(CHILD_MODE_ENV).is_some() {
-        return;
-    }
     let report = spawn_child(Some(CUSTOM_ENV));
     assert!(report.status.success(), "child status: {:?}", report.status);
     assert_eq!(report.frame, OK_FRAME);
@@ -235,6 +228,12 @@ fn write_capable_descriptor_is_refused_before_reading() {
 #[test]
 fn fd_handoff_child_entry() {
     if std::env::var_os(CHILD_MODE_ENV).is_none() {
+        let absent = format!("UNASSIGNED_CHANNEL_{}", std::process::id());
+        assert!(std::env::var_os(&absent).is_none());
+        // SAFETY: the private, absent name grants no descriptor.
+        assert!(unsafe { receive_handoff_from_env_var::<Kind>(&absent) }
+            .unwrap()
+            .is_none());
         return;
     }
     let env_name = std::env::var(CHILD_ENV_NAME_ENV).ok();
