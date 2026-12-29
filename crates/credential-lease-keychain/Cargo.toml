@@ -18,3 +18,6 @@ security-framework = { version = "3.7.0", features = ["OSX_10_15"] }
 security-framework-sys = { version = "2.17.0", features = ["OSX_10_15"] }
 uuid.workspace = true
 zeroize.workspace = true
+
+[lints]
+workspace = true

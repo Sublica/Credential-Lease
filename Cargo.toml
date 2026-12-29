@@ -16,3 +16,12 @@ serde = { version = "1.0.219", features = ["derive"] }
 serde_json = "1.0.143"
 uuid = { version = "1.16", features = ["v4"] }
 zeroize = "1.8"
+
+[workspace.lints.rust]
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+undocumented_unsafe_blocks = "deny"

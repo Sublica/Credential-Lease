@@ -131,7 +131,13 @@ impl Drop for ClassicInteractionRestore<'_> {
         // Restore the exact previous state, including a caller's pre-existing
         // UI prohibition. The normal path reports a failed restore.
         if let Some(was_allowed) = self.was_allowed.take() {
-            let _ = self.port.set_allowed(was_allowed);
+            if self.port.set_allowed(was_allowed).is_err() {
+                let _stderr_closed = std::io::Write::write_all(
+                    &mut std::io::stderr(),
+                    b"keychain interaction restore failed\n",
+                )
+                .is_err();
+            }
         }
     }
 }
@@ -631,7 +637,7 @@ extern "C" fn zeroizing_deallocate(payload: *mut c_void, _info: *mut c_void) {
         return;
     }
     // SAFETY: Core Foundation hands back only pointers this allocator
-    // produced, exactly once.
+    // produced, exactly once. Scrubbing returns the original allocation base\n    // and its matching layout; no CF object retains the released bytes.
     unsafe {
         let (base, layout) = scrub_zeroizing_buffer(payload);
         dealloc(base, layout);
@@ -784,9 +790,11 @@ fn copy_item_from_query_effect(
         return Ok(None);
     };
     let attributes = value.downcast::<CFDictionary>().ok_or_else(data_invalid)?;
+    // SAFETY: this SDK key is a process-lifetime CFString borrowed for lookup.
     let secret = dictionary_data(&attributes, unsafe { kSecValueData })
         .ok_or_else(data_invalid)
         .and_then(|data| secret_from_cf_data(&data))?;
+    // SAFETY: this SDK key is a process-lifetime CFString borrowed for lookup.
     let persistent_reference = dictionary_data(&attributes, unsafe { kSecValuePersistentRef })
         .map(|reference| reference.bytes().to_vec());
     let provenance = item_provenance(&attributes)?;
@@ -1160,6 +1168,7 @@ mod tests {
                 let pairs = base_pairs(&query, &context, backend);
                 let dict = CFDictionary::from_CFType_pairs(&pairs);
                 assert_eq!(
+                    // SAFETY: this SDK key is a process-lifetime CFString borrowed for lookup.
                     dict_value(&dict, unsafe { kSecAttrService })
                         .and_then(|value| value.downcast::<CFString>())
                         .map(|value| value.to_string())
@@ -1167,6 +1176,7 @@ mod tests {
                     Some("synthetic-service")
                 );
                 assert_eq!(
+                    // SAFETY: this SDK key is a process-lifetime CFString borrowed for lookup.
                     dict_value(&dict, unsafe { kSecAttrAccount })
                         .and_then(|value| value.downcast::<CFString>())
                         .map(|value| value.to_string())
@@ -1175,12 +1185,14 @@ mod tests {
                 );
                 if backend == KeychainBackend::DataProtection {
                     assert_eq!(
+                        // SAFETY: this SDK key is a process-lifetime CFString borrowed for lookup.
                         dict_value(&dict, unsafe { kSecUseDataProtectionKeychain })
                             .map(|value| value.as_CFTypeRef()),
                         Some(CFBoolean::from(true).as_CFTypeRef())
                     );
                 }
                 assert_eq!(
+                    // SAFETY: this SDK key is a process-lifetime CFString borrowed for lookup.
                     dict_value(&dict, unsafe { kSecUseAuthenticationContext })
                         .map(|value| value.as_CFTypeRef()),
                     Some(context.as_cf_type().as_CFTypeRef())
@@ -1192,12 +1204,14 @@ mod tests {
         let query = KeychainItemQuery::new("synthetic-service", "synthetic-account").unwrap();
         let classic_pairs = base_pairs(&query, &context, KeychainBackend::Classic);
         let classic_dict = CFDictionary::from_CFType_pairs(&classic_pairs);
+        // SAFETY: this SDK key is a process-lifetime CFString borrowed for lookup.
         assert!(dict_value(&classic_dict, unsafe { kSecUseDataProtectionKeychain }).is_none());
         for forced in [false, true] {
             let forced_query = query.clone().with_data_protection(forced);
             let forced_pairs = base_pairs(&forced_query, &context, KeychainBackend::Classic);
             let forced_dict = CFDictionary::from_CFType_pairs(&forced_pairs);
             assert_eq!(
+                // SAFETY: this SDK key is a process-lifetime CFString borrowed for lookup.
                 dict_value(&forced_dict, unsafe { kSecUseDataProtectionKeychain })
                     .map(|value| value.as_CFTypeRef()),
                 Some(CFBoolean::from(forced).as_CFTypeRef())
@@ -1214,6 +1228,7 @@ mod tests {
             KeychainBackend::DataProtection,
         ));
         assert_eq!(
+            // SAFETY: this SDK key is a process-lifetime CFString borrowed for lookup.
             dict_value(&grouped_dict, unsafe { kSecAttrAccessGroup })
                 .and_then(|value| value.downcast::<CFString>())
                 .map(|value| value.to_string())
@@ -1221,6 +1236,7 @@ mod tests {
             Some("synthetic-access-group")
         );
         assert_eq!(
+            // SAFETY: this SDK key is a process-lifetime CFString borrowed for lookup.
             dict_value(&grouped_dict, unsafe { kSecAttrSynchronizable })
                 .map(|value| value.as_CFTypeRef()),
             Some(CFBoolean::from(false).as_CFTypeRef())

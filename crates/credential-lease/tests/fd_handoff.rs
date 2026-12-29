@@ -103,8 +103,8 @@ fn pipe() -> (RawFd, RawFd) {
 }
 
 fn close_on_exec(descriptor: RawFd) {
-    // SAFETY: `descriptor` was just created by this process.
     assert_eq!(
+        // SAFETY: `descriptor` was just created by this process.
         unsafe { libc::fcntl(descriptor, libc::F_SETFD, libc::FD_CLOEXEC) },
         0
     );
@@ -203,6 +203,7 @@ fn synthetic_child_receives_handoff_through_custom_env() {
 fn caller_selected_env_names_are_validated() {
     // given a caller-selected name outside the portable contract, intake
     // fails before consulting the environment or claiming a channel
+    // SAFETY: the invalid name is rejected before any descriptor can be claimed.
     let error = unsafe { receive_handoff_from_env_var::<Kind>("1INVALID") }.unwrap_err();
     assert_eq!(error.to_string(), "credential_lease_handoff_fd_env_invalid");
 }
@@ -213,8 +214,8 @@ fn write_capable_descriptor_is_refused_before_reading() {
     // offered through the safe owned-descriptor interface, then intake
     // refuses the channel before treating it as a one-way handoff
     let mut pair = [0; 2];
-    // SAFETY: `socketpair` writes exactly two descriptors into the array.
     assert_eq!(
+        // SAFETY: `socketpair` writes exactly two descriptors into the array.
         unsafe { libc::socketpair(libc::AF_UNIX, libc::SOCK_STREAM, 0, pair.as_mut_ptr()) },
         0
     );

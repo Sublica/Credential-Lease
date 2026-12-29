@@ -19,3 +19,6 @@ zeroize.workspace = true
 # channel failures map onto stable contract errors with explicit ownership.
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+
+[lints]
+workspace = true

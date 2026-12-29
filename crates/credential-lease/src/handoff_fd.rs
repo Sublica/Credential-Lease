@@ -298,7 +298,8 @@ struct OwnedDescriptor(RawFd);
 
 impl Drop for OwnedDescriptor {
     fn drop(&mut self) {
-        // SAFETY: `self.0` is owned by this value and is not used again.
+        // SAFETY: into_raw_fd transferred sole ownership to this guard.
+        // Close exactly once even on read failure; retrying could close a reused fd.
         unsafe { libc::close(self.0) };
     }
 }
