@@ -6,7 +6,7 @@ members = ["crates/credential-lease", "crates/credential-lease-keychain"]
 edition = "2021"
 rust-version = "1.85"
 license = "Apache-2.0"
-repository = "https://github.com/Unka-Malloc/Credential-Lease"
+repository = "https://github.com/Sublica/Credential-Lease"
 readme = "README.md"
 
 [workspace.dependencies]
